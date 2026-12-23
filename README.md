@@ -88,8 +88,8 @@ operator machine, download `akeructl` for your system from the
 $ sudo install -m 0755 akeructl_linux_amd64 /usr/local/bin/akeructl
 ```
 
-Or build it with Go 1.27, in the version that you also use in the cluster, for example `v0.2.0`. `akeructl version` then
-prints `dev`.
+Or build it with Go 1.27, in the version that you also use in the cluster, for example `v0.2.0`. The first line of
+`akeructl --help` then shows `dev` and not the version.
 
 ```console
 $ go install github.com/TobiasHofmaenner/akeru/cmd/akeructl@v0.2.0
