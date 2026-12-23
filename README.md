@@ -12,9 +12,10 @@ service, for clusters that need both of the following:
 >
 > Tested automatically, with every change: every part alone, several instances with real TLS connections together with
 > `akeructl` on one machine, and the client and name resolution that Talos uses.
-> Tested by hand, with a prototype: three Talos nodes in virtual machines with reboots, a power cut of one and of all nodes
-> with a rescue, a lock, and a start on another network.
-> **Not tested yet:** this version on real Talos nodes, physical hardware, and the replacement of the master key.
+> Tested by hand, with version 0.1.0-alpha.1 on four nodes with Talos 1.14.7 in virtual machines, one of them a worker:
+> installation, reboots, a power cut of one and of all nodes without DNS and time server, a lock while a node was off, an
+> update, the loss of all instances, a copied disk in another machine, and a wrong UUID.
+> **Not tested yet:** physical hardware, and the replacement of the master key.
 
 ## How it works
 
@@ -87,8 +88,8 @@ operator machine, download `akeructl` for your system from the
 $ sudo install -m 0755 akeructl_linux_amd64 /usr/local/bin/akeructl
 ```
 
-Or build it with Go 1.27, in the version that you also use in the cluster, for example `v0.2.0`. `akeructl version` then
-prints `dev`.
+Or build it with Go 1.27, in the version that you also use in the cluster, for example `v0.2.0`. The first line of
+`akeructl --help` then shows `dev` and not the version.
 
 ```console
 $ go install github.com/TobiasHofmaenner/akeru/cmd/akeructl@v0.2.0
