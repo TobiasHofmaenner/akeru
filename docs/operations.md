@@ -177,6 +177,8 @@ If a node keeps waiting, or its instance does not get the key:
 | The node reports an invalid certificate | The clock of the node is wrong and no time server answers, or the rescue certificate has expired |
 | `rescue` ends because of a lock | Somebody withdrew the key. Find out why first, then use `unlock` |
 | The node is shown as `released`, but nothing follows for its instance | The instance has not started, or this machine cannot reach TCP port 4051 of the node, for example because of a firewall |
+| The node is shown as `released`, and `talosctl services` shows that `etcd` and `kubelet` wait for the time | No time server answers, and the node waits without a limit. Connect one, or set the limit from [talos.md](talos.md#conditions-that-akeru-cannot-check) |
+| The pod fails with `exec format error` | The power failed shortly after the image was pulled, see [talos.md](talos.md#loss-of-power-shortly-after-an-image-was-pulled). The other instances are enough to go on. Afterwards, wiping `EPHEMERAL` on this node repairs it, deleting the pod does not |
 | `instance:` with an error of the certificate, for example expired | The peer certificate in the secret `akeru-peer` or `ca.crt` on one side is wrong. Kubernetes runs again by now, so [renew it](#renewing-certificates) while `rescue` continues |
 | `instance:` with the question about the client certificate | The instances do not know the client certificate of this machine. Add its entry to `cluster.json` |
 | `rescue` ends because `client.crt` has expired | See below |

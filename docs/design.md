@@ -472,6 +472,7 @@ master key and the contents of `STATE`, the volume has to be provisioned again.
 | Service removed or broken | Running nodes continue, rebooting nodes wait | `akeructl rescue` |
 | Peer certificate expired | Nodes refuse the server, the key cannot be copied | Issue a new one, files are read again. `rescue` has its own certificate |
 | Clock of a node wrong, no time server reachable | The node refuses the server certificate and waits, also with `rescue` | Make a time server reachable that does not depend on the cluster |
+| No time server reachable, clock of the node correct | The volume opens. Without `bootTimeout`, Talos does not start the kubelet, so no instance appears | `bootTimeout` in the configuration of Talos, or a time server |
 | Node address changed | Connections closed | Correct the inventory, restart the instances one by one |
 | Network split | Each side continues with the key it holds. A lock reaches only its own side | Converges after the split, see 5 |
 | Node stolen | See T2, T5 | `lock`, remove the node from the inventory, restart the instances, `unlock` when all report the same configuration hash |

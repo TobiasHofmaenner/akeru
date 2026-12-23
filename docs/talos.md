@@ -174,8 +174,39 @@ ingress:
 
 - **The clock of a node is correct when it unlocks.** Otherwise it refuses the certificate of the server. Configure a time
   server that does not depend on the cluster and that also answers during an outage.
+- **Nodes start without a time server.** As delivered, Talos waits for the first answer of a time server without a limit
+  before it starts `etcd` and the kubelet. The volumes open, but no instance appears, and `rescue` does not end. After a loss
+  of power, the connection to the time server is often missing too. Set a limit on all nodes. The clock of the machine is
+  used then, and Talos corrects it as soon as a server answers.
+
+  ```yaml
+  apiVersion: v1alpha1
+  kind: TimeSyncConfig
+  bootTimeout: 30s
+  ```
+
 - **Nodes reach the instances and the rescue addresses directly.** Address translation changes the source address, and
   Akeru then closes the connection.
+
+## Loss of power shortly after an image was pulled
+
+Before Talos 1.15, a node does not write the files of a new image to the disk at once. If the power fails within about half
+a minute after the pull, files of the image can be empty afterwards. Every container of this image then fails on this node with
+`exec format error`, also after a new pull. This concerns all images. For Akeru it means that the instance of this node does
+not come back. Talos 1.15 [changes that](https://github.com/siderolabs/talos/pull/14849). For older versions, this patch has
+the same effect after a reboot:
+
+```yaml
+machine:
+  files:
+    - path: /etc/cri/conf.d/20-customization.part
+      op: create
+      content: |
+        [plugins."io.containerd.cri.v1.images"]
+          image_pull_with_sync_fs = true
+```
+
+If the node already has a file with this path, add the lines to it.
 
 ## A warning in the log of the instances
 
