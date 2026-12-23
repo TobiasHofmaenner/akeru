@@ -1,0 +1,66 @@
+# Dependabot and not Renovate: it is part of GitHub, so no other party gets write access to this repository, and it
+# updates everything that is pinned here. New releases wait 14 days, because a compromised release is usually found within
+# days. Security updates do not wait.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      go:
+        patterns: ["*"]
+
+  # The tools of scripts/check.sh. Go lists them as indirect dependencies, which are only updated if they are named here.
+  - package-ecosystem: gomod
+    directory: /scripts/tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    allow:
+      - dependency-name: github.com/golangci/golangci-lint/v2
+        dependency-type: all
+      - dependency-name: github.com/rhysd/actionlint
+        dependency-type: all
+      - dependency-name: golang.org/x/vuln
+        dependency-type: all
+    groups:
+      tools:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
+    directories:
+      - /scripts/tools/kustomize
+      - /scripts/tools/promtool
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    allow:
+      - dependency-name: sigs.k8s.io/kustomize/kustomize/v5
+        dependency-type: all
+      - dependency-name: github.com/prometheus/prometheus
+        dependency-type: all
+    groups:
+      deploy-tools:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14

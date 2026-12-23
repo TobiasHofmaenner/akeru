@@ -1,0 +1,8 @@
+# Whoever can read secrets or start pods in this namespace, or read the memory of its pods, can obtain the master key.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: akeru
+  labels:
+    # The other levels do not permit the host network. The DaemonSet restricts everything else itself.
+    pod-security.kubernetes.io/enforce: privileged

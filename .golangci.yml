@@ -1,0 +1,69 @@
+# Checked with scripts/check.sh lint. Few linters on purpose: each one here finds bugs or enforces a rule of the design.
+version: "2"
+
+linters:
+  # The standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - nolintlint
+    - unconvert
+    - unparam
+  settings:
+    depguard:
+      rules:
+        # Section 9 of docs/design.md. A new dependency needs a reason in the pull request.
+        dependencies:
+          list-mode: strict
+          allow:
+            - $gostd
+            # New in Go 1.27 and not yet part of $gostd.
+            - uuid$
+            - github.com/TobiasHofmaenner/akeru
+            - github.com/siderolabs/kms-client
+            - golang.org/x/sys
+            - golang.org/x/term
+            - google.golang.org/grpc
+            - google.golang.org/protobuf
+          deny:
+            - pkg: math/rand
+              desc: use crypto/rand
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    gosec:
+      excludes:
+        # Opening a file whose name is not a constant. Both programs read the directory that the operator gives them.
+        - G304
+  exclusions:
+    presets:
+      # Does not insist on the errors of Close and of printing to a terminal.
+      - std-error-handling
+    rules:
+      # Tests start processes and use files, addresses and certificates that would be wrong in a program. An error that
+      # they ignore shows up as a failed expectation.
+      - path: _test\.go$
+        linters:
+          - errcheck
+          - gosec
+          - noctx
+      # Reports the missing nonce. The AEAD in use creates a random one itself.
+      - path: ^internal/seal/seal\.go$
+        linters:
+          - gosec
+        text: G407
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  # Show everything, not a selection.
+  max-issues-per-linter: 0
+  max-same-issues: 0

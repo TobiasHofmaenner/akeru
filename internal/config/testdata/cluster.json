@@ -1,0 +1,15 @@
+{
+  "keyID": "0123456789abcdef",
+  "serverName": "keys.example.onion",
+  "ports": { "kms": 4050, "control": 4051, "metrics": 4052 },
+  "nodes": [
+    { "name": "node-1", "uuid": "8f1c6d6e-0000-4000-8000-000000000001", "addresses": ["192.0.2.11", "2001:db8::11"] },
+    { "name": "node-2", "uuid": "8F1C6D6E-0000-4000-8000-000000000002", "addresses": ["192.0.2.12"] },
+    { "name": "node-3", "uuid": "8f1c6d6e-0000-4000-8000-000000000003", "addresses": ["::ffff:192.0.2.13"] }
+  ],
+  "rescueAddresses": ["192.0.2.50"],
+  "clients": [
+    { "name": "operator", "role": "admin", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" },
+    { "name": "intrusion-detection", "role": "alarm", "sha256": "2222222222222222222222222222222222222222222222222222222222222222" }
+  ]
+}

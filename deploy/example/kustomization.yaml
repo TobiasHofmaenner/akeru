@@ -1,0 +1,15 @@
+# Example of an overlay. Replace cluster.json, and pin the image to the digest of a release.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: akeru
+resources:
+  - ../base
+# The generated name contains a hash of the content. A change of cluster.json therefore replaces the instances one after
+# the other, which is how a new configuration takes effect. Before a lock has reached all instances, do not change it.
+configMapGenerator:
+  - name: akeru-config
+    files:
+      - cluster.json
+images:
+  - name: ghcr.io/tobiashofmaenner/akeru
+    newTag: v0.1.0

@@ -1,0 +1,108 @@
+# One instance per node. Every node on which a pod runs must be in the inventory of cluster.json, otherwise its instance
+# ends with an error and an update stops there.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: akeru
+  labels:
+    app.kubernetes.io/name: akeru
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: akeru
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # The next instance is replaced only when the previous one is ready, which means that it has copied the key again.
+      # This holds only if all nodes and pods are ready before the update: Kubernetes replaces all pods that are not ready at
+      # the same time, whatever the number is here. So check them before every update, see docs/operations.md.
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: akeru
+    spec:
+      # A node asks for its key before the pod network, services and cluster DNS exist.
+      hostNetwork: true
+      dnsPolicy: Default
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # Makes the files of the volume readable for the group of the process.
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: akeru
+          image: ghcr.io/tobiashofmaenner/akeru
+          args:
+            - serve
+            - --dir=/etc/akeru
+          # Must be the ports of cluster.json. In the host network they are ports of the node.
+          ports:
+            - name: kms
+              containerPort: 4050
+            - name: control
+              containerPort: 4051
+            - name: metrics
+              containerPort: 4052
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 5
+            timeoutSeconds: 2
+          # Slow on purpose: a restart loses the key of this instance.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: metrics
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /etc/akeru
+              # No subPath: files mounted that way are never updated, and a renewed certificate would not arrive.
+              readOnly: true
+      volumes:
+        - name: config
+          projected:
+            defaultMode: 0440
+            sources:
+              - configMap:
+                  name: akeru-config
+                  items:
+                    - key: cluster.json
+                      path: cluster.json
+              # Created by the operator:
+              #   kubectl -n akeru create secret generic akeru-peer \
+              #     --from-file=ca.crt --from-file=tls.crt --from-file=tls.key
+              # The files are listed so that nothing else in the secret is mounted. ca.key must never be in the cluster.
+              - secret:
+                  name: akeru-peer
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                    - key: tls.crt
+                      path: tls.crt
+                    - key: tls.key
+                      path: tls.key

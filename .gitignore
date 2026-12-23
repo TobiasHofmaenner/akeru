@@ -1,0 +1,11 @@
+# Results of builds and tests
+/akeru
+/akeructl
+/dist/
+*.out
+*.test
+
+# Keys and certificates never belong in this repository. Tests create their own.
+*.key
+*.crt
+*.pem

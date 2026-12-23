@@ -1,0 +1,82 @@
+# Run with: promtool test rules akeru_test.yaml
+rule_files:
+  - akeru.yaml
+evaluation_interval: 1m
+tests:
+  - name: healthy
+    interval: 1m
+    input_series:
+      - series: 'akeru_state{instance="a",state="Holding"}'
+        values: 1x60
+      - series: 'akeru_state{instance="b",state="Holding"}'
+        values: 1x60
+      - series: 'akeru_state{instance="a",state="Locked"}'
+        values: 0x60
+      - series: 'akeru_requests_total{instance="a",node="node-1",operation="unseal",result="ok"}'
+        values: 0+1x60
+      - series: 'akeru_requests_total{instance="a",node="node-1",operation="unseal",result="refused"}'
+        values: 3x60
+      - series: 'akeru_rejected_connections_total{instance="a",reason="address"}'
+        values: 0x60
+      - series: 'akeru_log_lines_dropped_total{instance="a"}'
+        values: 5x60
+      - series: 'akeru_build_info{instance="a",version="v1",config="1"}'
+        values: 1x60
+      - series: 'akeru_build_info{instance="b",version="v1",config="1"}'
+        values: 1x60
+      - series: 'akeru_certificate_expiry_timestamp_seconds{instance="a",name="tls.crt"}'
+        values: 9000000x60
+    promql_expr_test:
+      - expr: count(ALERTS{alertstate="firing"})
+        eval_time: 60m
+        exp_samples: []
+
+  - name: nothing is scraped
+    interval: 1m
+    alert_rule_test:
+      - alertname: AkeruTooFewHolders
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Only 0 instances hold the key
+              description: Without a holder, nodes that reboot cannot open their volumes. If the key was not withdrawn on purpose, use akeructl status, then akeructl unlock.
+
+  - name: everything at once
+    interval: 1m
+    input_series:
+      - series: 'akeru_state{instance="a",state="Holding"}'
+        values: 1x60
+      - series: 'akeru_state{instance="b",state="Locked"}'
+        values: 1x60
+      # The first refused request creates the series.
+      - series: 'akeru_requests_total{instance="a",node="node-1",operation="unseal",result="refused"}'
+        values: _x50 1x10
+      - series: 'akeru_key_transfers_total{instance="a",direction="sent",result="refused"}'
+        values: 0x50 1x10
+      - series: 'akeru_rejected_connections_total{instance="a",reason="address"}'
+        values: 0x50 1x10
+      - series: 'akeru_last_unseal_timestamp_seconds{instance="a",node="node-1"}'
+        values: 3300x60
+      - series: 'akeru_log_lines_dropped_total{instance="a"}'
+        values: 0x50 1x10
+      - series: 'akeru_build_info{instance="a",version="v1",config="1"}'
+        values: 1x60
+      - series: 'akeru_build_info{instance="b",version="v1",config="2"}'
+        values: 1x60
+      - series: 'akeru_certificate_expiry_timestamp_seconds{instance="a",name="tls.crt"}'
+        values: 2000000x60
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 60m
+        exp_samples:
+          - { labels: '{alertname="AkeruTooFewHolders"}', value: 1 }
+          - { labels: '{alertname="AkeruLocked"}', value: 1 }
+          - { labels: '{alertname="AkeruRequestRefused"}', value: 1 }
+          - { labels: '{alertname="AkeruKeyTransferRefused"}', value: 1 }
+          - { labels: '{alertname="AkeruConnectionRejected"}', value: 1 }
+          - { labels: '{alertname="AkeruUnseal"}', value: 1 }
+          - { labels: '{alertname="AkeruLogIncomplete"}', value: 1 }
+          - { labels: '{alertname="AkeruConfigurationDiffers"}', value: 1 }
+          - { labels: '{alertname="AkeruCertificateExpires"}', value: 1 }

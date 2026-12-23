@@ -1,0 +1,88 @@
+# Example alert rules in the format of Prometheus. Adapt the thresholds and the label severity.
+#
+# The rules expect that every instance is scraped on its metrics port. If the scrape configuration sets a label "node", the
+# label of the same name in the metrics of Akeru becomes "exported_node", unless honor_labels is set.
+groups:
+  - name: akeru
+    rules:
+      # Also fires if no instance can be scraped. With one holder left, its restart loses the key.
+      - alert: AkeruTooFewHolders
+        expr: (sum(akeru_state{state="Holding"}) or vector(0)) < 2
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Only {{ $value }} instances hold the key"
+          description: "Without a holder, nodes that reboot cannot open their volumes. If the key was not withdrawn on purpose, use akeructl status, then akeructl unlock."
+
+      - alert: AkeruLocked
+        expr: max(akeru_state{state="Locked"}) == 1
+        labels:
+          severity: critical
+        annotations:
+          summary: "The key was withdrawn"
+          description: "At least one instance is locked. Nodes that reboot cannot open their volumes until an operator unlocks. The audit log shows who sent the lock."
+
+      # A new series does not count as an increase, so the first request of a kind needs the second part.
+      - alert: AkeruRequestRefused
+        expr: |
+          increase(akeru_requests_total{result!="ok"}[15m]) > 0
+            or
+          (akeru_requests_total{result!="ok"} unless akeru_requests_total offset 15m)
+        labels:
+          severity: warning
+        annotations:
+          summary: "Request {{ $labels.operation }} was {{ $labels.result }}"
+          description: "Node: {{ $labels.node }} (empty: not in the inventory). The audit log shows the address and the reason."
+
+      - alert: AkeruKeyTransferRefused
+        expr: increase(akeru_key_transfers_total{result="refused"}[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "A copy of the master key was refused"
+          description: "Direction: {{ $labels.direction }}. The audit log shows the other side and the reason."
+
+      - alert: AkeruConnectionRejected
+        expr: increase(akeru_rejected_connections_total[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Connections were rejected, reason: {{ $labels.reason }}"
+          description: "A machine that is not in the inventory, has no accepted certificate or opens too many connections tried to use Akeru."
+
+      # Expected when a node boots. An unseal that nobody expects can be a stolen node.
+      - alert: AkeruUnseal
+        expr: max by (node) (akeru_last_unseal_timestamp_seconds) > time() - 600
+        labels:
+          severity: info
+        annotations:
+          summary: "Node {{ $labels.node }} opened a volume"
+          description: "Check that somebody rebooted this node."
+
+      # The metrics of the other alerts do not depend on the log.
+      - alert: AkeruLogIncomplete
+        expr: increase(akeru_log_lines_dropped_total[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "An instance has lost lines of its log"
+          description: "The audit log has a gap, because nothing reads the output of the container fast enough."
+
+      - alert: AkeruConfigurationDiffers
+        expr: count(count by (config) (akeru_build_info)) > 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Instances use {{ $value }} different versions of cluster.json"
+          description: "A removed node or certificate may still be accepted by some instances. Compare the configuration hashes with akeructl status."
+
+      - alert: AkeruCertificateExpires
+        expr: min by (name) (akeru_certificate_expiry_timestamp_seconds) < time() + 30 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "A certificate in {{ $labels.name }} expires in less than 30 days"
+          description: "With an expired certificate, nodes refuse the instances and the key cannot be copied."

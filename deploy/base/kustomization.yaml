@@ -1,0 +1,7 @@
+# Use this base from an overlay that adds the ConfigMap akeru-config, see ../example.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: akeru
+resources:
+  - namespace.yaml
+  - daemonset.yaml

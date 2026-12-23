@@ -1,0 +1,13 @@
+# Only what the build needs, so that keys and certificates in the working directory never reach a build.
+*
+!go.mod
+!go.sum
+!LICENSE
+!THIRD_PARTY_LICENSES
+!cmd
+!internal
+**/*.key
+**/*.crt
+**/*.pem
+**/testdata
+**/*_test.go
